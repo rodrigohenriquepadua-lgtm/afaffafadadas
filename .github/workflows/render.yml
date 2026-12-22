@@ -1,0 +1,63 @@
+name: Renderizar o filme
+
+# Roda em cada push na main e manualmente (aba Actions > Run workflow).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar ffmpeg e espeak-ng (voz em português)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng
+          espeak-ng --voices=pt-br | head -3
+
+      - name: Preparar o Chrome (sem sandbox, pois o runner não é root)
+        run: |
+          CHROME=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser)
+          echo "Chrome encontrado em: $CHROME"
+          printf '#!/bin/sh\nexec "%s" --no-sandbox "$@"\n' "$CHROME" > "$RUNNER_TEMP/chrome-ci"
+          chmod +x "$RUNNER_TEMP/chrome-ci"
+          echo "CHROME_PATH=$RUNNER_TEMP/chrome-ci" >> "$GITHUB_ENV"
+
+      - name: Gerar a trilha sonora e a narração
+        env:
+          ANIM_TTS: espeak-ng
+        run: node song.js
+
+      - name: Renderizar os quadros (vídeo sem som)
+        run: node engine/render.js video
+
+      - name: Juntar vídeo e áudio (H.264 + AAC)
+        run: node engine/render.js mux carneiro-campo
+
+      - name: Conferir o resultado (volume e sincronia)
+        run: |
+          node engine/render.js check carneiro-campo
+          node engine/render.js verify carneiro-campo
+
+      - name: Guardar o vídeo final
+        uses: actions/upload-artifact@v4
+        with:
+          name: carneiro-campo
+          path: |
+            out/carneiro-campo.mp4
+            out/check-sheet.png
+          retention-days: 14
