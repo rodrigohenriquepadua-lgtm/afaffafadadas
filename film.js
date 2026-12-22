@@ -49,7 +49,6 @@
   function field(ctx) {
     G.poly(ctx, [[-50, GROUND], [W + 50, GROUND], [W + 50, H + 50], [-50, H + 50]],
       { fill: '#68A866', lw: 5, seed: 7, hatch: { color: 'rgba(40,90,40,0.16)', gap: 9 } });
-    // pedra no pasto
     G.ellipse(ctx, W * 0.76, GROUND + 18 * K, 95 * K, 42 * K, { fill: '#9A958B', lw: 4, seed: 18 });
   }
 
@@ -69,21 +68,24 @@
     return lerp(W * DV.startX, W * DV.endX, ease.inOutCubic(k));
   }
 
+  // ---------- pulso do acorde brilhante (exatamente em ev.chord) ----------
+  function chordFlash(t) {
+    if (t < ev.chord || t >= ev.chord + 0.5) return 0;
+    return Math.pow(1 - (t - ev.chord) / 0.5, 2);
+  }
+
   // ---------- a harpa ----------
   function drawHarp(ctx, t, playing, chordPulse) {
-    // brilho dourado no instante exato do acorde (sync: 'av')
     if (chordPulse > 0) {
-      G.rays(ctx, 56, -150, { n: 14, r0: 40, r1: 110 + chordPulse * 55, color: G.C.gold, lw: 4, seed: 88, alpha: chordPulse * 0.85, spin: t * 0.6 });
+      G.rays(ctx, 56, -150, { n: 18, r0: 45, r1: 140 + chordPulse * 80, color: G.C.gold, lw: 6, seed: 88, alpha: chordPulse * 0.95, spin: t * 0.6 });
     }
-    // coluna e arco de madeira dourada
     G.line(ctx, [[32, -88], [32, -218]], { color: G.C.wood, lw: 10, seed: 51, amp: 0.4 });
     G.line(ctx, [[32, -218], [76, -212], [108, -172], [90, -108], [32, -88]], { color: G.C.gold, lw: 9, seed: 52, amp: 0.4 });
-    // cordas vibrando quando Davi toca
     for (let i = 0; i < 5; i++) {
       const sx = 44 + i * 11;
       const topY = -212 + i * 7;
       const botY = -94 - i * 4;
-      const vib = playing ? Math.sin(t * 36 + i * 1.7) * (3 + chordPulse * 6) : 0;
+      const vib = playing ? Math.sin(t * 36 + i * 1.7) * (3 + chordPulse * 8) : 0;
       G.line(ctx, [[sx, topY], [sx + vib, (topY + botY) * 0.5], [sx, botY]], { color: '#FFF4C2', lw: 2.2, seed: 60 + i, amp: 0.15 });
     }
   }
@@ -92,17 +94,17 @@
   function david(ctx, t) {
     const x = davidX(t);
     const walking = t >= ev.walk && t < ev.arrive;
-    const playing = t >= DV.play && t < ev.peace;
+    // breve pausa antes do acorde final para o movimento ficar calmo antes do pico
+    const playing = t >= DV.play && t < ev.chord - 0.35;
     const peaceful = t >= ev.peace;
     const hop = walking ? 12 * K * Math.abs(Math.sin(Math.PI * clock.phase(t))) : 0;
     const walkPhase = walking ? Math.PI * clock.beatPos(t) : 0;
-    // pulso do acorde brilhante em ev.chord
-    const chordPulse = t >= ev.chord && t < ev.chord + 0.75 ? Math.pow(1 - (t - ev.chord) / 0.75, 1.5) : 0;
-    // movimento suave do corpo enquanto toca
+    const chordPulse = chordFlash(t);
+    const lift = chordPulse * 42 * K * SCALE;
     const sway = playing ? Math.sin(2 * Math.PI * clock.phase(t)) * 0.04 : 0;
 
     ctx.save();
-    ctx.translate(x, GROUND - hop);
+    ctx.translate(x, GROUND - hop - lift);
     ctx.scale(K * SCALE, K * SCALE);
     ctx.rotate(sway);
 
@@ -120,7 +122,7 @@
     G.ellipse(ctx, -6, -264, 34, 20, { fill: HAIR, lw: 3, seed: 36 });
     G.ellipse(ctx, -26, -246, 12, 20, { fill: HAIR, lw: 3, seed: 37 });
 
-    // rosto (olhos fechados em paz no final ou sorrindo enquanto toca)
+    // rosto
     if (peaceful) {
       G.line(ctx, [[4, -244], [12, -239], [20, -244]], { color: INK, lw: 3, seed: 38, amp: 0.3, step: 5 });
     } else {
@@ -131,8 +133,8 @@
     // harpa
     drawHarp(ctx, t, playing || chordPulse > 0, chordPulse);
 
-    // braço dedilhando as cordas no tempo da batida
-    const strum = playing ? Math.sin(2 * Math.PI * clock.phase(t)) * 18 : (chordPulse > 0 ? -24 * chordPulse : 0);
+    // braço dedilhando as cordas
+    const strum = playing ? Math.sin(2 * Math.PI * clock.phase(t)) * 18 : (chordPulse > 0 ? -36 * chordPulse : 0);
     G.limb(ctx, [[12, -190], [42, -162 + strum * 0.4], [66, -156 + strum]], { color: SKIN, lw: 12, ink: INK, outline: 3, seed: 42 });
 
     ctx.restore();
@@ -147,6 +149,16 @@
       const sym = i % 2 === 0 ? '♪' : '♫';
       G.text(ctx, sym, nx, ny, { size: (54 + 22 * u) * K, fam: 'Caveat', weight: 700, color: G.C.gold, alpha: 1 - u });
     });
+  }
+
+  // ---------- clarão dourado suave no instante exato do acorde (sync: 'av') ----------
+  function chordGlow(ctx, t) {
+    const p = chordFlash(t);
+    if (p <= 0) return;
+    ctx.save();
+    ctx.fillStyle = `rgba(255, 232, 155, ${(0.34 * p).toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
   }
 
   // ---------- pássaros voando em v, batendo asas ----------
@@ -183,6 +195,7 @@
       flock(ctx);
       birds(ctx, t);
       david(ctx, t);
+      chordGlow(ctx, t);
       title(ctx, t);
       Subs.draw(ctx, t, SUBS, { style: 'box', size: 54 });
     },
