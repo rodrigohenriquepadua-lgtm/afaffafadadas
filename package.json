@@ -1,0 +1,14 @@
+{
+  "name": "carneiro-campo",
+  "private": true,
+  "description": "Um carneiro, um campo e um dia normal. Animação feita em código, renderizada no GitHub Actions.",
+  "scripts": {
+    "music": "node song.js",
+    "video": "node engine/render.js video",
+    "mux": "node engine/render.js mux carneiro-campo",
+    "check": "node engine/render.js check carneiro-campo",
+    "verify": "node engine/render.js verify carneiro-campo",
+    "preview": "node engine/render.js preview",
+    "build": "node song.js && node engine/render.js video && node engine/render.js mux carneiro-campo && node engine/render.js check carneiro-campo && node engine/render.js verify carneiro-campo"
+  }
+}
