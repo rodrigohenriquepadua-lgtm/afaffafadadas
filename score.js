@@ -75,9 +75,9 @@
     title: S.fim[0],
     end: DURATION,
   };
-  const markers = {
+ const markers = {
     arrive: ev.arrive,
-    chord: { t: ev.chord, sync: 'av' }, // o acorde da harpa e o brilho dourado no mesmo instante
+    chord: ev.chord,
     title: ev.title,
     end: ev.end,
   };
