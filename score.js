@@ -21,9 +21,9 @@
   // ---------- seções (em segundos) ----------
   const S = {
     amanhecer: [0, 2.5],
-    caminhada: [0.8, 5.0],
-    pastoreio: [5.0, 9.0],
-    soneca: [9.8, 11.4],
+    chegada: [0.8, 5.0],
+    harpa: [5.0, 9.0],
+    paz: [9.8, 11.4],
     fim: [11.4, DURATION],
   };
 
@@ -37,53 +37,59 @@
     [0, 0, 4, 'F'], [1, 0, 4, 'C'], [2, 0, 4, 'Dm'], [3, 0, 4, 'Bb'], [4, 0, 4, 'F'], [5, 0, 4, 'C'],
   ]);
 
-  // ---------- a melodia de "dia normal" (grade de colcheias: [nota, início, duração]) ----------
+  // ---------- a melodia da harpa (grade de colcheias: [nota, início, duração]) ----------
   const TUNE = {
-    0: [['A4', 0, 2], ['C5', 2, 1], ['F5', 3, 1], ['E5', 4, 2], ['C5', 6, 2]],
-    1: [['G4', 0, 2], ['C5', 2, 2], ['E5', 4, 2], ['G5', 6, 2]],
-    2: [['A4', 0, 2], ['D5', 2, 2], ['F5', 4, 2], ['E5', 6, 2]],
-    3: [['D5', 0, 2], ['F5', 2, 2], ['D5', 4, 2], ['Bb4', 6, 2]],
-    4: [['A4', 0, 4], ['G4', 4, 2], ['F4', 6, 2]],
-    5: [['C5', 0, 8]],
+    0: [['F4', 0, 2], ['A4', 2, 2], ['C5', 4, 2], ['A4', 6, 2]],
+    1: [['G4', 0, 2], ['C5', 2, 2], ['E5', 4, 2], ['C5', 6, 2]],
+    2: [['A4', 0, 2], ['D5', 2, 1], ['F5', 3, 1], ['E5', 4, 2], ['D5', 6, 2]],
+    3: [['D5', 0, 2], ['F5', 2, 2], ['D5', 4, 2], ['C5', 6, 2]],
+    4: [['A4', 0, 4], ['C5', 4, 2], ['F5', 6, 2]],
+    5: [['E5', 0, 8]],
   };
-  const marimba = [...placeBar(clock, TUNE[0], 0), ...placeBar(clock, TUNE[1], 1), ...placeBar(clock, TUNE[2], 2), ...placeBar(clock, TUNE[3], 3), ...placeBar(clock, TUNE[4], 4), ...placeBar(clock, TUNE[5], 5)];
+  const harp = [
+    ...placeBar(clock, TUNE[0], 0),
+    ...placeBar(clock, TUNE[1], 1),
+    ...placeBar(clock, TUNE[2], 2),
+    ...placeBar(clock, TUNE[3], 3),
+    ...placeBar(clock, TUNE[4], 4),
+    ...placeBar(clock, TUNE[5], 5),
+  ];
 
-  // ---------- o carneiro: onde ele anda, para e cochila ----------
-  const sheep = {
+  // ---------- Davi: onde ele caminha, para e toca a harpa ----------
+  const david = {
     startX: -0.18, // fora da tela, à esquerda (fração da largura)
-    endX: 0.46, // para no meio do quadro
-    graze: S.pastoreio[0], // começa a pastar quando para
-    // cada tufo de grama é comido num tempo específico (cada mordida cai sobre uma batida)
-    tufts: [5.5, 6.25, 6.875, 7.5, 8.125],
+    endX: 0.46,    // para no meio do quadro
+    play: S.harpa[0], // começa a dedilhar a harpa quando para
+    // instantes das notas que sobem da harpa no ar
+    notes: [5.3, 5.95, 6.6, 7.25, 7.9, 8.5, 9.0, 9.2],
   };
 
   // ---------- momentos nomeados ----------
-  // `render.js stills @bleat` ou `clip @bleat-1 @bleat+2` funcionam em qualquer lugar.
   // sync: 'av' faz o `verify` medir que o som E a imagem caem exatamente no mesmo instante.
   const ev = {
     sun: 0,
-    walk: S.caminhada[0],
-    arrive: S.caminhada[1],
-    bleat: 9.0,
-    sleep: S.soneca[0],
+    walk: S.chegada[0],
+    arrive: S.chegada[1],
+    chord: 9.0, // acorde/glissando brilhante da harpa
+    peace: S.paz[0],
     title: S.fim[0],
     end: DURATION,
   };
   const markers = {
     arrive: ev.arrive,
-    bleat: { t: ev.bleat, sync: 'av' }, // o "bééé" e a boca que abre no mesmo instante
+    chord: { t: ev.chord, sync: 'av' }, // o acorde da harpa e o brilho dourado no mesmo instante
     title: ev.title,
     end: ev.end,
   };
 
   // ---------- a narração (pt-br): o texto também vira legenda ----------
   const vo = [
-    { at: 1.0, text: 'Só mais um dia normal nesse campo.', voice: 'pt-br', who: 'narrador' },
+    { at: 1.0, text: 'Davi tocava sua harpa, e o campo encontrava paz.', voice: 'pt-br', who: 'narrador' },
   ];
 
   const SCORE = {
     FPS, FORMAT, W, H, SAFE, WIDE, DURATION, clock, T, BEAT, S, m,
-    chords, chordAt, marimba, sheep, ev, markers, vo,
+    chords, chordAt, harp, david, ev, markers, vo,
   };
   if (node) module.exports = SCORE; else globalThis.SCORE = SCORE;
 })();
