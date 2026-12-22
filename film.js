@@ -3,12 +3,12 @@
 (function () {
   const U = globalThis.U, G = globalThis.G, S = globalThis.SCORE, Studio = globalThis.Studio, Subs = globalThis.Subs;
   const { clamp, lerp, ease } = U;
-  const { clock, ev, sheep: SH } = S;
+  const { clock, ev, david: DV } = S;
   const W = G.W, H = G.H;
-  const K = Math.min(W, H) / 1080; // escala do carneiro (desenhado para 1080p)
+  const K = Math.min(W, H) / 1080; // escala base (desenhado para 1080p)
   const GROUND = Math.round((H * 800) / 1080);
-  const INK = G.C.ink, WOOL = G.C.cream, FACE = '#2A2320';
-  const SCALE = 1.35; // o carneiro é o protagonista: maior que o desenho base
+  const INK = G.C.ink, SKIN = '#E8B892', HAIR = '#4A2E1B', TUNIC = '#D9C39E', SASH = '#8C3B2B';
+  const SCALE = 1.2;
 
   let SUBS = [];
 
@@ -32,138 +32,140 @@
   // ---------- o sol sobe no horizonte no início ----------
   function sun(ctx, t) {
     const k = ease.outQuad(clamp(t / 2.5));
-    const x = W * 0.88, y = lerp(GROUND - 40, H * 0.2, k);
+    const x = W * 0.86, y = lerp(GROUND - 40, H * 0.2, k);
     G.rays(ctx, x, y, { n: 22, r0: 90, r1: 150, color: G.C.gold, lw: 4, seed: 5, alpha: 0.7, spin: t * 0.05 });
     G.ellipse(ctx, x, y, 70, 70, { fill: G.C.gold, lw: 4, seed: 2 });
   }
 
-  // ---------- montanhas ao fundo, em duas camadas ----------
+  // ---------- montanhas da Judeia ao fundo, em duas camadas ----------
   function hills(ctx) {
     G.poly(ctx, [[-50, GROUND - 120], [W * 0.18, GROUND - 230], [W * 0.42, GROUND - 130], [W * 0.66, GROUND - 260], [W * 0.92, GROUND - 150], [W + 50, GROUND - 180], [W + 50, GROUND + 60], [-50, GROUND + 60]],
-      { fill: '#7FB58A', lw: 4, seed: 3, hatch: { color: 'rgba(0,0,0,0.12)', gap: 10 } });
+      { fill: '#8EB387', lw: 4, seed: 3, hatch: { color: 'rgba(0,0,0,0.10)', gap: 10 } });
     G.poly(ctx, [[-50, GROUND - 40], [W * 0.3, GROUND - 90], [W * 0.6, GROUND - 40], [W + 50, GROUND - 80], [W + 50, GROUND + 60], [-50, GROUND + 60]],
-      { fill: '#4E9A57', lw: 4, seed: 4 });
+      { fill: '#5B9A5D', lw: 4, seed: 4 });
   }
 
-  // ---------- o campo: chão e uma cerca de madeira ao fundo ----------
+  // ---------- o campo e a pedra onde Davi descansa ----------
   function field(ctx) {
     G.poly(ctx, [[-50, GROUND], [W + 50, GROUND], [W + 50, H + 50], [-50, H + 50]],
-      { fill: '#5FA864', lw: 5, seed: 7, hatch: { color: 'rgba(40,90,40,0.18)', gap: 9 } });
-    // cerca
-    const fy = GROUND - 150 * K;
-    G.line(ctx, [[W * 0.62, fy + 40 * K], [W + 50, fy + 40 * K]], { color: G.C.wood, lw: 9 * K, seed: 8, amp: 0.6 });
-    G.line(ctx, [[W * 0.62, fy + 90 * K], [W + 50, fy + 90 * K]], { color: G.C.wood, lw: 9 * K, seed: 9, amp: 0.6 });
-    for (let i = 0; i < 6; i++) {
-      const x = W * 0.62 + i * (W * 0.07);
-      G.rrect(ctx, x, fy, 18 * K, 150 * K, 4, { fill: G.C.wood, lw: 4, seed: 20 + i });
-    }
+      { fill: '#68A866', lw: 5, seed: 7, hatch: { color: 'rgba(40,90,40,0.16)', gap: 9 } });
+    // pedra no pasto
+    G.ellipse(ctx, W * 0.76, GROUND + 18 * K, 95 * K, 42 * K, { fill: '#9A958B', lw: 4, seed: 18 });
   }
 
-  // ---------- tufos de grama (somem quando o carneiro come) ----------
-  function tuft(ctx, x, y, s, seed) {
-    G.line(ctx, [[x - 14 * s, y], [x - 6 * s, y - 34 * s], [x, y]], { color: '#3E8549', lw: 4 * s, seed, amp: 0.5, step: 8 });
-    G.line(ctx, [[x, y], [x + 4 * s, y - 42 * s], [x + 10 * s, y]], { color: '#3E8549', lw: 4 * s, seed: seed + 1, amp: 0.5, step: 8 });
-    G.line(ctx, [[x + 8 * s, y], [x + 18 * s, y - 26 * s], [x + 22 * s, y]], { color: '#3E8549', lw: 4 * s, seed: seed + 2, amp: 0.5, step: 8 });
+  // ---------- pequenas ovelhas descansando ao fundo ----------
+  function miniSheep(ctx, x, y, s, seed) {
+    G.ellipse(ctx, x, y, 28 * s, 20 * s, { fill: G.C.cream, lw: 3, seed });
+    G.ellipse(ctx, x + 22 * s, y - 6 * s, 11 * s, 9 * s, { fill: '#2A2320', lw: 2, seed: seed + 1 });
   }
-  function tufts(ctx, t) {
-    SH.tufts.forEach((te, i) => {
-      if (t >= te) return;
-      const x = sheepX(t) + (360 + i * 60) * K * SCALE;
-      tuft(ctx, x, GROUND + 4, K * 1.6 * (0.9 + (i % 2) * 0.25), 60 + i);
-    });
+  function flock(ctx) {
+    miniSheep(ctx, W * 0.74, GROUND - 18 * K, K * 0.9, 71);
+    miniSheep(ctx, W * 0.82, GROUND - 10 * K, K * 0.8, 75);
   }
 
-  // ---------- o carneiro ----------
-  // posição horizontal: anda de fora da tela, para no meio do quadro na hora do "arrive"
-  function sheepX(t) {
+  // ---------- posição horizontal de Davi ----------
+  function davidX(t) {
     const k = clamp((t - ev.walk) / (ev.arrive - ev.walk));
-    return lerp(W * SH.startX, W * SH.endX, ease.inOutCubic(k));
+    return lerp(W * DV.startX, W * DV.endX, ease.inOutCubic(k));
   }
 
-  // uma mordida por batida: a cabeça desce sobre a batida e sobe logo depois
-  function biteAmount(t) {
-    if (t < SH.graze) return 0;
-    const settle = ease.outQuad(clamp((t - SH.graze) / 0.5));
-    return settle * (0.775 + 0.225 * Math.cos(2 * Math.PI * clock.phase(t))); // curva suave: sem salto em cada batida
+  // ---------- a harpa ----------
+  function drawHarp(ctx, t, playing, chordPulse) {
+    // brilho dourado no instante exato do acorde (sync: 'av')
+    if (chordPulse > 0) {
+      G.rays(ctx, 56, -150, { n: 14, r0: 40, r1: 110 + chordPulse * 55, color: G.C.gold, lw: 4, seed: 88, alpha: chordPulse * 0.85, spin: t * 0.6 });
+    }
+    // coluna e arco de madeira dourada
+    G.line(ctx, [[32, -88], [32, -218]], { color: G.C.wood, lw: 10, seed: 51, amp: 0.4 });
+    G.line(ctx, [[32, -218], [76, -212], [108, -172], [90, -108], [32, -88]], { color: G.C.gold, lw: 9, seed: 52, amp: 0.4 });
+    // cordas vibrando quando Davi toca
+    for (let i = 0; i < 5; i++) {
+      const sx = 44 + i * 11;
+      const topY = -212 + i * 7;
+      const botY = -94 - i * 4;
+      const vib = playing ? Math.sin(t * 36 + i * 1.7) * (3 + chordPulse * 6) : 0;
+      G.line(ctx, [[sx, topY], [sx + vib, (topY + botY) * 0.5], [sx, botY]], { color: '#FFF4C2', lw: 2.2, seed: 60 + i, amp: 0.15 });
+    }
   }
 
-  function sheep(ctx, t) {
-    const x = sheepX(t);
+  // ---------- Davi ----------
+  function david(ctx, t) {
+    const x = davidX(t);
     const walking = t >= ev.walk && t < ev.arrive;
-    const grazing = t >= SH.graze && t < ev.sleep;
-    const sleeping = t >= ev.sleep;
-    // cada passo cai numa batida (um pulinho por batida): o carneiro "dança" no tempo da música
-    const hop = walking ? 14 * K * Math.abs(Math.sin(Math.PI * clock.phase(t))) : 0;
-    // o balido dá um pulinho: a imagem inteira muda no instante exato do som
-    const jump = t >= ev.bleat && t < ev.bleat + 0.35 ? 70 * K * SCALE * Math.pow(1 - (t - ev.bleat) / 0.35, 2) : 0;
+    const playing = t >= DV.play && t < ev.peace;
+    const peaceful = t >= ev.peace;
+    const hop = walking ? 12 * K * Math.abs(Math.sin(Math.PI * clock.phase(t))) : 0;
     const walkPhase = walking ? Math.PI * clock.beatPos(t) : 0;
-    const g = biteAmount(t);
-    // a boca abre de repente no instante do balido e fecha no fim dele
-    const bleat = t >= ev.bleat && t < ev.bleat + 0.8 ? Math.min(1, (t - ev.bleat) / 0.03) * (1 - clamp((t - ev.bleat - 0.5) / 0.3)) : 0;
+    // pulso do acorde brilhante em ev.chord
+    const chordPulse = t >= ev.chord && t < ev.chord + 0.75 ? Math.pow(1 - (t - ev.chord) / 0.75, 1.5) : 0;
+    // movimento suave do corpo enquanto toca
+    const sway = playing ? Math.sin(2 * Math.PI * clock.phase(t)) * 0.04 : 0;
 
     ctx.save();
-    ctx.translate(x, GROUND - hop - jump);
-    ctx.scale(K * SCALE, K * SCALE * (sleeping ? 0.9 : 1));
+    ctx.translate(x, GROUND - hop);
+    ctx.scale(K * SCALE, K * SCALE);
+    ctx.rotate(sway);
 
-    // patas: as diagonais se movem juntas
-    const sw = walking ? Math.sin(walkPhase) * 26 : 0;
-    const legs = [[-120, -90, sw], [-70, -90, -sw], [55, -90, -sw], [95, -90, sw]];
-    for (const [hx, hy, d] of legs) {
-      const footY = sleeping ? -6 : 0;
-      G.limb(ctx, [[hx, hy], [hx + d * 0.6, -40 + footY * 0.5], [hx + d, footY]], { color: FACE, lw: 16, ink: INK, outline: 3, seed: 40 + hx });
-    }
+    // pernas
+    const sw = walking ? Math.sin(walkPhase) * 24 : 0;
+    G.limb(ctx, [[-16, -92], [-16 + sw * 0.6, -46], [-16 + sw, 0]], { color: SKIN, lw: 14, ink: INK, outline: 3, seed: 31 });
+    G.limb(ctx, [[16, -92], [16 - sw * 0.6, -46], [16 - sw, 0]], { color: SKIN, lw: 14, ink: INK, outline: 3, seed: 32 });
 
-    // lã: um aglomerado de bolas, como um cordeiro de verdade
-    const wool = [[-120, -135, 58], [-60, -178, 70], [10, -185, 74], [80, -150, 64], [-100, -88, 52], [-20, -120, 60], [50, -108, 56], [120, -112, 40]];
-    for (const [cx, cy, r] of wool) G.ellipse(ctx, cx, cy + (sleeping ? 8 : 0), r, r * 0.92, { fill: WOOL, lw: 4, seed: cx + cy });
-    G.ellipse(ctx, -172, -150, 16, 20, { fill: WOOL, lw: 3, seed: 77 }); // rabo
+    // túnica de pastor e faixa
+    G.poly(ctx, [[-34, -205], [34, -205], [46, -86], [-46, -86]], { fill: TUNIC, lw: 4, seed: 33 });
+    G.line(ctx, [[-36, -138], [36, -138]], { color: SASH, lw: 12, seed: 34, amp: 0.3 });
 
-    // cabeça: desce para pastar, levanta para olhar
-    const hx = lerp(175, 205, g), hy = lerp(-172, -64, g) + (sleeping ? 20 : 0), rot = lerp(0.08, 0.95, g) + (sleeping ? 0.5 : 0);
-    ctx.save();
-    ctx.translate(hx, hy);
-    ctx.rotate(rot);
-    G.ellipse(ctx, 0, 0, 52, 44, { fill: FACE, lw: 4, seed: 9 }); // rosto
-    ctx.save(); ctx.translate(-40, -22); ctx.rotate(-0.5); G.ellipse(ctx, 0, 0, 26, 13, { fill: FACE, lw: 3, seed: 11 }); ctx.restore();
-    G.ellipse(ctx, -8, -40, 20, 16, { fill: WOOL, lw: 3, seed: 13 }); // topete de lã
-    if (sleeping) {
-      G.line(ctx, [[10, -10], [22, -4], [34, -10]], { color: INK, lw: 4, seed: 14, amp: 0.4, step: 6 });
+    // cabeça e cabelo
+    G.ellipse(ctx, 0, -242, 34, 36, { fill: SKIN, lw: 4, seed: 35 });
+    G.ellipse(ctx, -6, -264, 34, 20, { fill: HAIR, lw: 3, seed: 36 });
+    G.ellipse(ctx, -26, -246, 12, 20, { fill: HAIR, lw: 3, seed: 37 });
+
+    // rosto (olhos fechados em paz no final ou sorrindo enquanto toca)
+    if (peaceful) {
+      G.line(ctx, [[4, -244], [12, -239], [20, -244]], { color: INK, lw: 3, seed: 38, amp: 0.3, step: 5 });
     } else {
-      G.ellipse(ctx, 24, -8, 11, 11, { fill: WOOL, lw: 3, seed: 15 });
-      G.ellipse(ctx, 27, -7, 5, 5, { fill: INK, lw: 2, seed: 16 });
+      G.ellipse(ctx, 13, -244, 4.5, 4.5, { fill: INK, lw: 2, seed: 39 });
     }
-    // boca: abre no instante do balido, fecha no fim
-    const mouthOpen = bleat;
-    G.ellipse(ctx, 44, 20, 6 + 3 * mouthOpen, 3 + 9 * mouthOpen, { fill: '#7A2E2E', lw: 2, seed: 17 });
-    ctx.restore();
+    G.line(ctx, [[6, -226], [14, -222], [22, -227]], { color: INK, lw: 3, seed: 40, amp: 0.3, step: 5 });
+
+    // harpa
+    drawHarp(ctx, t, playing || chordPulse > 0, chordPulse);
+
+    // braço dedilhando as cordas no tempo da batida
+    const strum = playing ? Math.sin(2 * Math.PI * clock.phase(t)) * 18 : (chordPulse > 0 ? -24 * chordPulse : 0);
+    G.limb(ctx, [[12, -190], [42, -162 + strum * 0.4], [66, -156 + strum]], { color: SKIN, lw: 12, ink: INK, outline: 3, seed: 42 });
 
     ctx.restore();
 
-    // "zzz" quando dorme
-    if (sleeping) {
-      const k = (t - ev.sleep) % 1.2;
-      const zx = x + 250 * K * SCALE, zy = GROUND - 300 * K * SCALE - k * 90 * K;
-      G.text(ctx, 'z', zx, zy, { size: (70 + 40 * k) * K, fam: 'Caveat', weight: 700, color: INK, alpha: 1 - k / 1.2 });
-    }
+    // notas musicais subindo da harpa
+    DV.notes.forEach((tn, i) => {
+      const dt = t - tn;
+      if (dt < 0 || dt > 1.8) return;
+      const u = dt / 1.8;
+      const nx = x + (85 + Math.sin(u * 5 + i) * 26 + i * 6) * K * SCALE;
+      const ny = GROUND - (210 + u * 180) * K * SCALE;
+      const sym = i % 2 === 0 ? '♪' : '♫';
+      G.text(ctx, sym, nx, ny, { size: (54 + 22 * u) * K, fam: 'Caveat', weight: 700, color: G.C.gold, alpha: 1 - u });
+    });
   }
 
   // ---------- pássaros voando em v, batendo asas ----------
   function birds(ctx, t) {
-    if (t < 5.0 || t > 10.2) return;
+    if (t < 5.0 || t > 10.6) return;
     for (let i = 0; i < 3; i++) {
-      const u = (t - 5.0 - i * 0.4) / 5.2;
+      const u = (t - 5.0 - i * 0.4) / 5.4;
       if (u < 0 || u > 1) continue;
-      const x = lerp(-80, W * 0.6, u) + i * 60, y = H * (0.2 + i * 0.05) - Math.sin(u * 3) * 20;
+      const x = lerp(-80, W * 0.65, u) + i * 60, y = H * (0.2 + i * 0.05) - Math.sin(u * 3) * 20;
       const flap = Math.sin(t * 14 + i) * 0.5 + 0.5;
       G.line(ctx, [[x - 34 * K, y - flap * 14 * K], [x, y], [x + 34 * K, y - flap * 14 * K]], { color: INK, lw: 5 * K, seed: 90 + i, amp: 0.3, step: 6 });
     }
   }
 
-  // ---------- o final: a frase volta, grande, com o carneiro dormindo ----------
+  // ---------- o final: a frase aparece grande com Davi em paz ----------
   function title(ctx, t) {
     if (t < ev.title) return;
     const a = ease.inOutQuad(clamp((t - ev.title) / 0.8));
-    G.text(ctx, 'Só mais um dia normal', W / 2, S.SAFE.y + 120 * K, { size: 150 * K, fam: 'Caveat', weight: 700, color: INK, align: 'center', alpha: a });
+    G.text(ctx, 'Uma canção de paz', W / 2, S.SAFE.y + 120 * K, { size: 150 * K, fam: 'Caveat', weight: 700, color: INK, align: 'center', alpha: a });
   }
 
   Studio.film({
@@ -178,9 +180,9 @@
       sun(ctx, t);
       hills(ctx);
       field(ctx);
-      tufts(ctx, t);
+      flock(ctx);
       birds(ctx, t);
-      sheep(ctx, t);
+      david(ctx, t);
       title(ctx, t);
       Subs.draw(ctx, t, SUBS, { style: 'box', size: 54 });
     },
