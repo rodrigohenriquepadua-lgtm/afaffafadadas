@@ -12,6 +12,9 @@
   const INK = G.C.ink;
   const SCALE = 1.2;
 
+  // 'camp' = aldeia, poço e tenda | 'palace' = pátio do palácio real
+  const SCENE = 'camp';
+
   let SUBS = [];
 
   // ---------- rebanho redondinho cel-shaded ouvindo a harpa ----------
@@ -21,8 +24,9 @@
     const bobA = listening && !peaceful ? 6 * Math.abs(Math.sin(Math.PI * clock.phase(t))) : 0;
     const bobB = listening && !peaceful ? 5 * Math.abs(Math.sin(Math.PI * (clock.phase(t) + 0.5))) : 0;
 
+    // afastadas da harpa (0.46) e antes da tenda/barris
     CAST.sheep(ctx, {
-      x: W * 0.60, y: GROUND + 8 * K, scale: 0.78 * K, flip: -1,
+      x: W * 0.61, y: GROUND + 8 * K, scale: 0.78 * K, flip: -1,
       fur: '#B89572', faceColor: '#594233', shade: 'rgba(55, 36, 22, 0.28)',
       resting: peaceful, blink: !peaceful && (t % 4.1) > 3.96, hop: bobB,
     });
@@ -31,7 +35,7 @@
       fur: '#DCDAD3', faceColor: '#413B38',
       resting: peaceful, blink: !peaceful && (t % 3.3) > 3.16, hop: bobA * 0.7,
     });
-    const lambX = W * 0.55, lambY = GROUND + 44 * K;
+    const lambX = W * 0.57, lambY = GROUND + 44 * K;
     CAST.sheep(ctx, {
       x: lambX, y: lambY, scale: 1.05 * K, flip: -1,
       fur: '#FAF8F2', faceColor: '#433833',
@@ -54,15 +58,16 @@
     return lerp(W * DV.startX, W * DV.endX, ease.inOutCubic(k));
   }
 
+  // pulso curto e marcado para o verify medir o quadro exato do acorde
   function chordFlash(t) {
-    if (t < ev.chord || t >= ev.chord + 0.5) return 0;
-    return Math.pow(1 - (t - ev.chord) / 0.5, 2);
+    if (t < ev.chord || t >= ev.chord + 0.28) return 0;
+    return Math.pow(1 - (t - ev.chord) / 0.28, 2);
   }
 
   function david(ctx, t) {
     const x = davidX(t);
     const walking = t >= ev.walk && t < ev.arrive;
-    const playing = t >= DV.play && t < ev.chord - 0.35;
+    const playing = t >= DV.play && t < ev.chord - 0.6;
     const peaceful = t >= ev.peace;
     const hop = walking ? 12 * Math.abs(Math.sin(Math.PI * clock.phase(t))) : 0;
     const walkPhase = walking ? Math.PI * clock.beatPos(t) : null;
@@ -70,8 +75,9 @@
     const lift = chordPulse * 38;
     const lean = playing ? Math.sin(2 * Math.PI * clock.phase(t)) * 0.035 : 0;
 
+    // raios dourados alinhados ao centro da harpa em CAST.david
     if (chordPulse > 0) {
-      G.rays(ctx, x + 64 * K * SCALE, GROUND - (140 + lift) * K * SCALE, {
+      G.rays(ctx, x + 56 * K * SCALE, GROUND + 36 * K - (148 + lift) * K * SCALE, {
         n: 18, r0: 45, r1: 145 + chordPulse * 85, color: G.C.gold, lw: 6, seed: 88, alpha: chordPulse * 0.95, spin: t * 0.6,
       });
     }
@@ -89,12 +95,13 @@
       lean,
     });
 
+    // notas musicais saindo da harpa
     DV.notes.forEach((tn, i) => {
       const dt = t - tn;
       if (dt < 0 || dt > 1.8) return;
       const u = dt / 1.8;
-      const nx = x + (85 + Math.sin(u * 5 + i) * 26 + i * 6) * K * SCALE;
-      const ny = GROUND - (185 + u * 180) * K * SCALE;
+      const nx = x + (60 + Math.sin(u * 5 + i) * 26 + i * 6) * K * SCALE;
+      const ny = GROUND + 36 * K - (165 + u * 180) * K * SCALE;
       CAST.emote(ctx, i % 2 === 0 ? 'note' : 'notes', nx, ny, {
         size: (1.05 + 0.35 * u) * K,
         alpha: 1 - u,
@@ -107,7 +114,7 @@
     const p = chordFlash(t);
     if (p <= 0) return;
     ctx.save();
-    ctx.fillStyle = `rgba(255, 232, 155, ${(0.34 * p).toFixed(3)})`;
+    ctx.fillStyle = `rgba(255, 232, 155, ${(0.45 * p).toFixed(3)})`;
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
   }
@@ -139,8 +146,11 @@
       const daylight = ease.inOutQuad(clamp((t - 0.6) / 2.6));
       const sunRise = ease.outQuad(clamp(t / 2.5));
 
-      // Troque SCENES.camp por SCENES.palace quando quiser usar o pátio do palácio!
-      SCENES.camp(ctx, t, { W, H, groundY: GROUND, daylight, sunRise });
+      if (SCENE === 'palace') {
+        SCENES.palace(ctx, t, { W, H, groundY: GROUND, daylight });
+      } else {
+        SCENES.camp(ctx, t, { W, H, groundY: GROUND, daylight, sunRise });
+      }
 
       birds(ctx, t);
       flock(ctx, t);
